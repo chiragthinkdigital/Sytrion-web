@@ -17,6 +17,7 @@ let adminTableReady: Promise<void> | null = null;
 let adminSeeded: Promise<void> | null = null;
 let jobsTableReady: Promise<void> | null = null;
 let applicationsTableReady: Promise<void> | null = null;
+let settingsTableReady: Promise<void> | null = null;
 
 export async function ensureContactTable(): Promise<void> {
   if (!contactTableReady) {
@@ -181,6 +182,20 @@ export async function ensureAdminUser(): Promise<void> {
     })();
   }
   return adminSeeded;
+}
+
+export async function ensureSettingsTable(): Promise<void> {
+  if (!settingsTableReady) {
+    settingsTableReady = pool.execute(`
+      CREATE TABLE IF NOT EXISTS app_settings (
+        setting_key VARCHAR(100) NOT NULL,
+        setting_value TEXT NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (setting_key)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `).then(() => undefined);
+  }
+  return settingsTableReady;
 }
 
 export default pool;

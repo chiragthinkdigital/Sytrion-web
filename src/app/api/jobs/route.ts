@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type mysql from "mysql2/promise";
 import pool, { ensureJobsTable } from "@/lib/db";
+import { getCareerPageEnabled } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,13 @@ function collectDistinct(rows: mysql.RowDataPacket[], column: string): string[] 
 
 export async function GET(request: Request) {
   try {
+    if (!(await getCareerPageEnabled())) {
+      return NextResponse.json(
+        { error: "Careers are currently unavailable." },
+        { status: 404 }
+      );
+    }
+
     await ensureJobsTable();
 
     const { searchParams } = new URL(request.url);

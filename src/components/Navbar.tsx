@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useCareerPageEnabled } from "@/lib/use-careers-enabled";
 
 const navItems = [
   {
@@ -96,6 +97,10 @@ const SCROLL_THRESHOLD = 60;
 
 export default function Navbar() {
   const pathname = usePathname();
+  const careersEnabled = useCareerPageEnabled();
+  const visibleNavItems = careersEnabled
+    ? navItems
+    : navItems.filter((item) => item.href !== "/career");
   const [scrolled, setScrolled] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -610,7 +615,7 @@ export default function Navbar() {
 
           {/* Desktop tabs */}
           <ul className="hidden lg:flex items-center" style={{ gap: "36px", listStyle: "none", margin: 0, padding: 0 }}>
-            {navItems.map((item) => (
+            {visibleNavItems.map((item) => (
                <li
                  key={item.name}
                  className="desktop-nav-item"
@@ -748,7 +753,7 @@ export default function Navbar() {
             <div className="flex-1 flex flex-col justify-center">
               <nav aria-label="Main navigation">
                 <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
-                  {navItems.map((item, i) => {
+                  {visibleNavItems.map((item, i) => {
                     const hasChildren = !!item.children;
                     const isExpanded = expandedItem === item.name;
 

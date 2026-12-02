@@ -139,6 +139,9 @@ export default function AdminPage() {
   const [jobFormErrors, setJobFormErrors] = useState<Record<string, string>>({});
   const [jobSaving, setJobSaving] = useState(false);
   const [jobActionError, setJobActionError] = useState("");
+  const [careerPageEnabled, setCareerPageEnabled] = useState(true);
+  const [careerSaving, setCareerSaving] = useState(false);
+  const [careerError, setCareerError] = useState("");
 
   const loadMessages = useCallback(async () => {
     const params = new URLSearchParams();
@@ -187,14 +190,27 @@ export default function AdminPage() {
     }
   }, [applicationFromDate, applicationToDate]);
 
+  const loadCareerConfig = useCallback(async () => {
+    const res = await fetch("/api/admin/config", { cache: "no-store" });
+    if (res.status === 401) {
+      setAuthenticated(false);
+      return;
+    }
+    if (res.ok) {
+      const data = await res.json();
+      setCareerPageEnabled(data.careerPageEnabled !== false);
+    }
+  }, []);
+
   useEffect(() => {
     (async () => {
       await loadMessages();
       await loadJobs();
       await loadApplications();
+      await loadCareerConfig();
       setLoading(false);
     })();
-  }, [loadMessages, loadJobs, loadApplications]);
+  }, [loadMessages, loadJobs, loadApplications, loadCareerConfig]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,6 +228,7 @@ export default function AdminPage() {
         await loadMessages();
         await loadJobs();
         await loadApplications();
+        await loadCareerConfig();
       } else {
         const data = await res.json();
         setLoginError(data.error || "Login failed.");
@@ -220,6 +237,32 @@ export default function AdminPage() {
       setLoginError("Network error. Please try again.");
     } finally {
       setLoggingIn(false);
+    }
+  };
+
+  const handleCareerToggle = async (next: boolean) => {
+    setCareerSaving(true);
+    setCareerError("");
+    try {
+      const res = await fetch("/api/admin/config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ careerPageEnabled: next }),
+      });
+      if (res.status === 401) {
+        setAuthenticated(false);
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setCareerError(data.error || "Unable to update the career page.");
+        return;
+      }
+      setCareerPageEnabled(data.careerPageEnabled !== false);
+    } catch {
+      setCareerError("Network error. Please try again.");
+    } finally {
+      setCareerSaving(false);
     }
   };
 
@@ -742,6 +785,41 @@ export default function AdminPage() {
           font-size: 19px;
           color: #0f0f0f;
         }
+        .admin-career-setting {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 24px;
+          flex-wrap: wrap;
+          padding: 18px 24px;
+          border-bottom: 1px solid #f0f0ec;
+          background: #fafbf8;
+        }
+        .admin-career-setting-text {
+          flex: 1 1 320px;
+        }
+        .admin-career-setting-title {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 15px;
+          font-weight: 700;
+          color: #0f0f0f;
+          margin-bottom: 4px;
+        }
+        .admin-career-setting p {
+          margin: 0;
+          font-size: 13px;
+          line-height: 1.5;
+          color: #5a5d66;
+        }
+        .admin-career-setting .admin-publish-row {
+          grid-column: auto;
+          flex: 0 0 auto;
+        }
+        .admin-career-setting .admin-form-error {
+          flex-basis: 100%;
+        }
         .admin-form-grid {
           display: grid;
           grid-template-columns: repeat(2, 1fr);
@@ -1073,6 +1151,40 @@ export default function AdminPage() {
                   <button className="admin-add-btn" onClick={() => openJobForm()}>
                     Add job
                   </button>
+                </div>
+
+                <div className="admin-career-setting">
+                  <div className="admin-career-setting-text">
+                    <div className="admin-career-setting-title">
+                      Career page
+                      <span
+                        className={
+                          "admin-status " + (careerPageEnabled ? "live" : "draft")
+                        }
+                      >
+                        {careerPageEnabled ? "Live" : "Disabled"}
+                      </span>
+                    </div>
+                    <p>
+                      {careerPageEnabled
+                        ? "The career page is live. The Career link is shown in the navigation and footer."
+                        : "The career page is hidden. The Career link is removed from the navigation and footer, /career shows a 404 page, and new applications are closed."}
+                    </p>
+                  </div>
+                  <label className="admin-publish-row">
+                    <input
+                      type="checkbox"
+                      checked={careerPageEnabled}
+                      disabled={careerSaving}
+                      onChange={(e) => handleCareerToggle(e.target.checked)}
+                    />
+                    {careerSaving
+                      ? "Updating..."
+                      : "Show the career page on the website"}
+                  </label>
+                  {careerError && (
+                    <div className="admin-form-error">{careerError}</div>
+                  )}
                 </div>
 
                 {jobFormOpen && (

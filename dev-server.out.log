@@ -29,3 +29,9 @@
  GET /career 200 in 332ms (next.js: 224ms, application-code: 108ms)
  GET /career 200 in 320ms (next.js: 7ms, application-code: 313ms)
 ✓ Compiled in 351ms
+✓ Compiled in 1ms
+ GET /career 200 in 1371ms (next.js: 536ms, application-code: 835ms)
+ GET /career 200 in 620ms (next.js: 433ms, application-code: 186ms)
+ GET /career 200 in 315ms (next.js: 7ms, application-code: 308ms)
+ GET / 200 in 1398ms (next.js: 458ms, application-code: 940ms)
+✓ Compiled in 995ms

@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import type mysql from "mysql2/promise";
 import { verifyRecaptcha } from "@/lib/captcha";
 import pool, { ensureApplicationsTable, ensureJobsTable } from "@/lib/db";
+import { getCareerPageEnabled } from "@/lib/settings";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -38,6 +39,13 @@ function validateFile(value: FormDataEntryValue | null, label: string): string |
 }
 
 export async function POST(request: Request) {
+  if (!(await getCareerPageEnabled())) {
+    return NextResponse.json(
+      { error: "Applications are currently closed." },
+      { status: 403 }
+    );
+  }
+
   let form: FormData;
   try {
     form = await request.formData();

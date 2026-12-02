@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useCareerPageEnabled } from "@/lib/use-careers-enabled";
 
 const quickLinks = [
   { label: "About", href: "/about" },
@@ -19,6 +20,10 @@ const solutions = [
 ];
 
 export default function Footer() {
+  const careersEnabled = useCareerPageEnabled();
+  const visibleQuickLinks = careersEnabled
+    ? quickLinks
+    : quickLinks.filter((link) => link.href !== "/career");
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -523,7 +528,7 @@ export default function Footer() {
             <h4 className="fl-heading">Company</h4>
             <div className="fl-heading-underline"></div>
             <div className="fl-link-list">
-              {quickLinks.map((link) => (
+              {visibleQuickLinks.map((link) => (
                 <Link key={link.label} href={link.href} className="fl-link">
                   {link.label}
                 </Link>
