@@ -129,7 +129,10 @@ export default function AdminPage() {
   const [loggingIn, setLoggingIn] = useState(false);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
-  const [exporting, setExporting] = useState(false);
+  const [applicationFromDate, setApplicationFromDate] = useState("");
+  const [applicationToDate, setApplicationToDate] = useState("");
+  const [exportingMessages, setExportingMessages] = useState(false);
+  const [exportingApplications, setExportingApplications] = useState(false);
   const [jobFormOpen, setJobFormOpen] = useState(false);
   const [editingJobId, setEditingJobId] = useState<number | null>(null);
   const [jobForm, setJobForm] = useState<JobFormState>(emptyJobForm);
@@ -169,7 +172,11 @@ export default function AdminPage() {
   }, []);
 
   const loadApplications = useCallback(async () => {
-    const res = await fetch("/api/admin/applications", { cache: "no-store" });
+    const params = new URLSearchParams();
+    if (applicationFromDate) params.append("from", applicationFromDate);
+    if (applicationToDate) params.append("to", applicationToDate);
+    const query = params.toString() ? `?${params.toString()}` : "";
+    const res = await fetch(`/api/admin/applications${query}`, { cache: "no-store" });
     if (res.status === 401) {
       setAuthenticated(false);
       return;
@@ -178,7 +185,7 @@ export default function AdminPage() {
       const data = await res.json();
       setApplications(data.applications);
     }
-  }, []);
+  }, [applicationFromDate, applicationToDate]);
 
   useEffect(() => {
     (async () => {
@@ -221,41 +228,62 @@ export default function AdminPage() {
     setMessages([]);
     setJobs([]);
     setApplications([]);
+    setApplicationFromDate("");
+    setApplicationToDate("");
     setAuthenticated(false);
     setActiveTab("messages");
   };
 
-  const handleExport = async () => {
-    setExporting(true);
+  const downloadCsv = async (endpoint: string, fallbackFilename: string) => {
+    const res = await fetch(endpoint);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      alert(data.error || "Failed to export CSV.");
+      return;
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const disposition = res.headers.get("Content-Disposition");
+    let filename = fallbackFilename;
+    if (disposition && disposition.includes("filename=")) {
+      filename = disposition.split("filename=")[1].replace(/"/g, "");
+    }
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  };
+
+  const handleExportMessages = async () => {
+    setExportingMessages(true);
     try {
       const params = new URLSearchParams();
       if (fromDate) params.append("from", fromDate);
       if (toDate) params.append("to", toDate);
       const query = params.toString() ? `?${params.toString()}` : "";
-      const res = await fetch(`/api/admin/contact-messages/export${query}`);
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        alert(data.error || "Failed to export CSV.");
-        return;
-      }
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      const disposition = res.headers.get("Content-Disposition");
-      let filename = "contact_messages.csv";
-      if (disposition && disposition.includes("filename=")) {
-        filename = disposition.split("filename=")[1].replace(/"/g, "");
-      }
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.URL.revokeObjectURL(url);
+      await downloadCsv(`/api/admin/contact-messages/export${query}`, "contact_messages.csv");
     } catch {
       alert("Network error while exporting.");
     } finally {
-      setExporting(false);
+      setExportingMessages(false);
+    }
+  };
+
+  const handleExportApplications = async () => {
+    setExportingApplications(true);
+    try {
+      const params = new URLSearchParams();
+      if (applicationFromDate) params.append("from", applicationFromDate);
+      if (applicationToDate) params.append("to", applicationToDate);
+      const query = params.toString() ? `?${params.toString()}` : "";
+      await downloadCsv(`/api/admin/applications/export${query}`, "job_applications.csv");
+    } catch {
+      alert("Network error while exporting.");
+    } finally {
+      setExportingApplications(false);
     }
   };
 
@@ -932,9 +960,6 @@ export default function AdminPage() {
               </p>
             </div>
             <div className="admin-actions">
-              <button className="admin-export-btn" onClick={handleExport} disabled={exporting}>
-                {exporting ? "Exporting..." : "Export CSV"}
-              </button>
               <button className="admin-logout" onClick={handleLogout}>
                 Logout
               </button>
@@ -970,6 +995,13 @@ export default function AdminPage() {
                     <h2>Contact submissions</h2>
                     <p>Filter messages by received date or export them as CSV.</p>
                   </div>
+                  <button
+                    className="admin-export-btn"
+                    onClick={handleExportMessages}
+                    disabled={exportingMessages}
+                  >
+                    {exportingMessages ? "Exporting..." : "Export enquiries CSV"}
+                  </button>
                 </div>
                 <div className="admin-filters">
                   <div className="admin-filter-group">
@@ -1248,7 +1280,34 @@ export default function AdminPage() {
                 <div className="admin-section-head">
                   <div>
                     <h2>Applications</h2>
-                    <p>Candidates who applied through the career page.</p>
+                    <p>Filter applications by applied date or export them as CSV.</p>
+                  </div>
+                  <button
+                    className="admin-export-btn"
+                    onClick={handleExportApplications}
+                    disabled={exportingApplications}
+                  >
+                    {exportingApplications ? "Exporting..." : "Export applications CSV"}
+                  </button>
+                </div>
+                <div className="admin-filters">
+                  <div className="admin-filter-group">
+                    <label htmlFor="applicationFromDate">From</label>
+                    <input
+                      id="applicationFromDate"
+                      type="date"
+                      value={applicationFromDate}
+                      onChange={(e) => setApplicationFromDate(e.target.value)}
+                    />
+                  </div>
+                  <div className="admin-filter-group">
+                    <label htmlFor="applicationToDate">To</label>
+                    <input
+                      id="applicationToDate"
+                      type="date"
+                      value={applicationToDate}
+                      onChange={(e) => setApplicationToDate(e.target.value)}
+                    />
                   </div>
                 </div>
                 {applications.length === 0 ? (

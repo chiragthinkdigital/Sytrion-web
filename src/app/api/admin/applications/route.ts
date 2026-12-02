@@ -10,15 +10,33 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
+  const { searchParams } = new URL(request.url);
+  const fromDate = searchParams.get("from");
+  const toDate = searchParams.get("to");
+  const conditions: string[] = [];
+  const values: string[] = [];
+
+  if (fromDate) {
+    conditions.push("a.created_at >= ?");
+    values.push(fromDate + " 00:00:00");
+  }
+  if (toDate) {
+    conditions.push("a.created_at <= ?");
+    values.push(toDate + " 23:59:59");
+  }
+
+  let query = `SELECT a.*, j.title AS job_title
+        FROM job_applications a
+        LEFT JOIN job_openings j ON a.job_id = j.id`;
+  if (conditions.length > 0) {
+    query += " WHERE " + conditions.join(" AND ");
+  }
+  query += " ORDER BY a.created_at DESC, a.id DESC";
+
   try {
     await ensureJobsTable();
     await ensureApplicationsTable();
-    const [rows] = await pool.execute<mysql.RowDataPacket[]>(
-      `SELECT a.*, j.title AS job_title
-       FROM job_applications a
-       LEFT JOIN job_openings j ON a.job_id = j.id
-       ORDER BY a.created_at DESC, a.id DESC`
-    );
+    const [rows] = await pool.execute<mysql.RowDataPacket[]>(query, values);
     return NextResponse.json({ applications: rows });
   } catch (err) {
     console.error("Database error:", err);

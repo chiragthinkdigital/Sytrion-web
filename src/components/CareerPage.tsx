@@ -778,6 +778,7 @@ export default function CareerPage() {
         }
         .cr-intro {
           background: #ffffff;
+          padding-bottom: clamp(0px, 2vw, 24px);
         }
         .cr-intro-grid {
           display: grid;
@@ -817,6 +818,8 @@ export default function CareerPage() {
         }
         .cr-explore {
           background: #f6f7f3;
+          padding-top: clamp(40px, 5vw, 64px);
+          padding-bottom: clamp(0px, 2vw, 24px);
         }
         .cr-tile-grid {
           display: grid;
@@ -876,6 +879,8 @@ export default function CareerPage() {
         }
         .cr-openings {
           background: #f6f7f3;
+          padding-top: clamp(40px, 5vw, 64px);
+          padding-bottom: clamp(0px, 2vw, 24px);
           scroll-margin-top: 90px;
         }
         .cr-filters {
@@ -1138,6 +1143,7 @@ export default function CareerPage() {
         }
         .cr-apply {
           background: #ffffff;
+          padding-top: clamp(40px, 5vw, 64px);
           scroll-margin-top: 90px;
         }
         .cr-apply-grid {

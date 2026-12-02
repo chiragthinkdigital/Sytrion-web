@@ -1,20 +1,10 @@
 import { NextResponse } from "next/server";
 import mysql from "mysql2/promise";
-import pool, { ensureContactTable, ensureAdminUser } from "@/lib/db";
 import { createAdminToken, isAdminToken } from "@/lib/auth";
+import { buildCsv } from "@/lib/csv";
+import pool, { ensureContactTable, ensureAdminUser } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
-
-function escapeCsvField(field: any): string {
-  if (field === null || field === undefined) {
-    return "";
-  }
-  const str = String(field);
-  if (str.includes(",") || str.includes('"') || str.includes("\n") || str.includes("\r")) {
-    return '"' + str.replace(/"/g, '""') + '"';
-  }
-  return str;
-}
 
 export async function GET(request: Request) {
   const cookieHeader = request.headers.get("cookie");
@@ -41,7 +31,7 @@ export async function GET(request: Request) {
 
     let query = "SELECT id, full_name, email, phone, message, created_at FROM contact_messages";
     const conditions: string[] = [];
-    const values: any[] = [];
+    const values: string[] = [];
 
     if (fromDate) {
       conditions.push("created_at >= ?");
@@ -61,22 +51,21 @@ export async function GET(request: Request) {
     const [rows] = await pool.execute(query, values);
 
     const headers = ["ID", "Full Name", "Email", "Phone", "Message", "Created At"];
-    const csvRows = [headers.map(escapeCsvField).join(",")];
+    const csvRows: unknown[][] = [headers];
 
-    for (const row of rows as any[]) {
+    for (const row of rows as mysql.RowDataPacket[]) {
       const createdAt = row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at;
-      const csvRow = [
-        escapeCsvField(row.id),
-        escapeCsvField(row.full_name),
-        escapeCsvField(row.email),
-        escapeCsvField(row.phone),
-        escapeCsvField(row.message),
-        escapeCsvField(createdAt),
-      ];
-      csvRows.push(csvRow.join(","));
+      csvRows.push([
+        row.id,
+        row.full_name,
+        row.email,
+        row.phone,
+        row.message,
+        createdAt,
+      ]);
     }
 
-    const csvContent = "\ufeff" + csvRows.join("\r\n");
+    const csvContent = buildCsv(csvRows);
     const filename = `contact_messages_${fromDate || "all"}_${toDate || "all"}.csv`;
 
     return new NextResponse(csvContent, {
